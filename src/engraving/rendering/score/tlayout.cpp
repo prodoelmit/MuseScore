@@ -5588,6 +5588,45 @@ void TLayout::layoutSticking(const Sticking* item, Sticking::LayoutData* ldata)
     LAYOUT_CALL_ITEM(item);
     TextLayout::layoutBaseTextBase(item, ldata);
 
+    if (item->position() == AlignH::HCENTER && item->ownershipParent()) {
+        const Segment* s = toSegment(item->ownershipParent());
+        const EngravingItem* e = s->element(item->track());
+
+        if (e && e->isChordRest()) {
+            LD_CONDITION(e->ldata()->isSetPos());
+
+            double centerX = 0.0;
+            if (e->isChord()) {
+                const Chord* chord = toChord(e);
+                for (const Note* note : chord->notes()) {
+                    LD_CONDITION(note->ldata()->isSetPos());
+                    LD_CONDITION(note->ldata()->isSetBbox());
+                }
+                const StaffType* staffType = chord->staff()->staffTypeForElement(chord);
+                if (staffType->isTabStaff()) {
+                    // ChordLayout::layoutTablature centres the fret marks and the stem here, not at tabStemPosX.
+                    centerX = chord->x() + 0.5 * chord->symWidth(SymId::noteheadBlack);
+                } else {
+                    // Centre on all noteheads together, so a second or heads of different widths stay balanced.
+                    RectF headsRect;
+                    for (const Note* note : chord->notes()) {
+                        headsRect |= note->ldata()->bbox().translated(note->pos());
+                    }
+                    centerX = chord->x() + headsRect.center().x();
+                }
+            } else {
+                const Rest* rest = toRest(e);
+                LD_CONDITION(rest->ldata()->isSetBbox());
+                centerX = rest->x() + rest->centerX();
+            }
+
+            // The text is centred on a black notehead. Move this centre to the centre of the real chord or rest.
+            const double staffMag = item->staff() ? item->staff()->staffMag(item) : 1.0;
+            const double refWidth = item->symWidth(SymId::noteheadBlack) * staffMag;
+            ldata->moveX(centerX - 0.5 * refWidth);
+        }
+    }
+
     if (item->autoplace() && item->ownershipParent()) {
         const Segment* s = toSegment(item->ownershipParent());
         const Measure* m = s->measure();
