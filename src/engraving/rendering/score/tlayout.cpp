@@ -5583,9 +5583,14 @@ void TLayout::layoutStemSlash(const StemSlash* item, StemSlash::LayoutData* ldat
     ldata->setBbox(bbox);
 }
 
-void TLayout::layoutSticking(const Sticking* item, Sticking::LayoutData* ldata)
+//---------------------------------------------------------
+//   layoutStickingText
+//    Lays out the text and the horizontal position only.
+//    This is enough to make the segment shape before autoplace.
+//---------------------------------------------------------
+
+void TLayout::layoutStickingText(const Sticking* item, Sticking::LayoutData* ldata)
 {
-    LAYOUT_CALL_ITEM(item);
     TextLayout::layoutBaseTextBase(item, ldata);
 
     if (item->position() == AlignH::HCENTER && item->ownershipParent()) {
@@ -5626,6 +5631,12 @@ void TLayout::layoutSticking(const Sticking* item, Sticking::LayoutData* ldata)
             ldata->moveX(centerX - 0.5 * refWidth);
         }
     }
+}
+
+void TLayout::layoutSticking(const Sticking* item, Sticking::LayoutData* ldata)
+{
+    LAYOUT_CALL_ITEM(item);
+    layoutStickingText(item, ldata);
 
     if (item->autoplace() && item->ownershipParent()) {
         const Segment* s = toSegment(item->ownershipParent());

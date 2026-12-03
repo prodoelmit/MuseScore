@@ -44,6 +44,7 @@
 #include "dom/score.h"
 #include "dom/staff.h"
 #include "dom/stafflines.h"
+#include "dom/sticking.h"
 #include "dom/system.h"
 #include "dom/tie.h"
 #include "dom/timesig.h"
@@ -499,6 +500,8 @@ void MeasureLayout::computePreSpacingItems(Measure* m, LayoutContext& ctx)
         for (EngravingItem* annotation : seg.annotations()) {
             if (annotation->isFermata()) {
                 TLayout::layoutItem(annotation, ctx);
+            } else if (annotation->isSticking()) {
+                TLayout::layoutStickingText(toSticking(annotation), toSticking(annotation)->mutldata());
             }
         }
 
